@@ -8,6 +8,7 @@ from rich.console import Console
 from rich.table import Table
 
 from metashield.risk_engine import assess_risk
+from metashield.sanitizers.docx import sanitize_docx
 from metashield.sanitizers.image import sanitize_image
 from metashield.sanitizers.pdf import sanitize_pdf
 from metashield.scanner import scan_file
@@ -41,6 +42,10 @@ def _print_scan_result(result: dict, risk: dict) -> None:
         console.print(
             f"[bold]Pages:[/bold] {technical['page_count']} | "
             f"[bold]Encrypted:[/bold] {technical['encrypted']}"
+        )
+    elif result["format"] == "DOCX":
+        console.print(
+            f"[bold]Package entries:[/bold] {technical['zip_entries']}"
         )
     else:
         console.print(
@@ -127,8 +132,12 @@ def sanitize(
     try:
         _, original_risk = _scan_with_risk(path)
 
-        if path.suffix.lower() == ".pdf":
+        extension = path.suffix.lower()
+
+        if extension == ".pdf":
             clean_path = sanitize_pdf(path, output, overwrite=overwrite)
+        elif extension == ".docx":
+            clean_path = sanitize_docx(path, output, overwrite=overwrite)
         else:
             clean_path = sanitize_image(path, output, overwrite=overwrite)
 

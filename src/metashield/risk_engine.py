@@ -27,6 +27,10 @@ def _add_finding(
     )
 
 
+def _is_internal_path(value: str) -> bool:
+    return bool(PATH_PATTERN.search(value))
+
+
 def assess_risk(scan: dict[str, Any]) -> dict[str, Any]:
     """Assign a privacy-risk score from supported detected metadata."""
     findings: list[dict[str, str]] = []
@@ -56,10 +60,9 @@ def assess_risk(scan: dict[str, Any]) -> dict[str, Any]:
     }
 
     for key, value in metadata.get("exif", {}).items():
-        severity = "medium" if key in image_medium_fields else "low"
-
-        if PATH_PATTERN.search(value):
-            severity = "high"
+        severity = "high" if _is_internal_path(value) else (
+            "medium" if key in image_medium_fields else "low"
+        )
 
         _add_finding(
             findings,
@@ -73,9 +76,9 @@ def assess_risk(scan: dict[str, Any]) -> dict[str, Any]:
             ),
         )
 
-    # PNG text metadata
+    # PNG text
     for key, value in metadata.get("png_text", {}).items():
-        severity = "high" if PATH_PATTERN.search(value) else "medium"
+        severity = "high" if _is_internal_path(value) else "medium"
 
         _add_finding(
             findings,
@@ -85,7 +88,7 @@ def assess_risk(scan: dict[str, Any]) -> dict[str, Any]:
             reason="PNG text metadata may reveal authorship or internal context.",
         )
 
-    # PDF DocumentInfo and XMP metadata
+    # PDF metadata
     pdf_medium_fields = {
         "Author",
         "Creator",
@@ -104,10 +107,9 @@ def assess_risk(scan: dict[str, Any]) -> dict[str, Any]:
 
     for source_name in ("pdf_docinfo", "pdf_xmp"):
         for key, value in metadata.get(source_name, {}).items():
-            severity = "medium" if key in pdf_medium_fields else "low"
-
-            if PATH_PATTERN.search(value):
-                severity = "high"
+            severity = "high" if _is_internal_path(value) else (
+                "medium" if key in pdf_medium_fields else "low"
+            )
 
             _add_finding(
                 findings,
@@ -121,6 +123,73 @@ def assess_risk(scan: dict[str, Any]) -> dict[str, Any]:
                     "software, or timestamps."
                 ),
             )
+
+    # DOCX core properties
+    docx_core_medium_fields = {
+        "Title",
+        "Subject",
+        "Creator",
+        "Keywords",
+        "Description",
+        "LastModifiedBy",
+        "Category",
+        "ContentStatus",
+    }
+
+    for key, value in metadata.get("docx_core", {}).items():
+        severity = "high" if _is_internal_path(value) else (
+            "medium" if key in docx_core_medium_fields else "low"
+        )
+
+        _add_finding(
+            findings,
+            field=f"DOCX.Core.{key}",
+            value=value,
+            severity=severity,
+            reason=(
+                "This value may expose an internal path or sensitive context."
+                if severity == "high"
+                else "DOCX core properties may reveal author identity, document "
+                "context, revision history, or timestamps."
+            ),
+        )
+
+    # DOCX application properties
+    docx_app_medium_fields = {"Template", "Manager", "Company"}
+
+    for key, value in metadata.get("docx_app", {}).items():
+        severity = "high" if _is_internal_path(value) else (
+            "medium" if key in docx_app_medium_fields else "low"
+        )
+
+        _add_finding(
+            findings,
+            field=f"DOCX.App.{key}",
+            value=value,
+            severity=severity,
+            reason=(
+                "This value may expose an internal path or sensitive context."
+                if severity == "high"
+                else "DOCX application properties may reveal organisation, "
+                "template, or software details."
+            ),
+        )
+
+    # DOCX custom properties
+    for key, value in metadata.get("docx_custom", {}).items():
+        severity = "high" if _is_internal_path(value) else "medium"
+
+        _add_finding(
+            findings,
+            field=f"DOCX.Custom.{key}",
+            value=value,
+            severity=severity,
+            reason=(
+                "This value may expose an internal path or sensitive context."
+                if severity == "high"
+                else "Custom DOCX metadata may reveal internal business context."
+            ),
+        )
 
     scores = {"high": 50, "medium": 20, "low": 5}
     score = min(100, sum(scores[item["severity"]] for item in findings))
