@@ -34,3 +34,9 @@ samples/
 .DS_Store
 .vscode/
 .idea/
+
+# Local demos and generated reports
+examples/*
+!examples/.gitkeep
+reports/*
+!reports/.gitkeep
