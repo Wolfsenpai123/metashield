@@ -47,7 +47,7 @@ def build_batch_report(
     recursive: bool = True,
     include_values: bool = False,
 ) -> dict[str, Any]:
-    """Scan supported images in a directory and return a privacy-risk report."""
+    """Scan supported files in a directory and return a privacy-risk report."""
     directory = directory.expanduser().resolve()
 
     if not directory.is_dir():
@@ -77,10 +77,7 @@ def build_batch_report(
                 {
                     "file": relative_path,
                     "format": scan["format"],
-                    "resolution": (
-                        f"{scan['technical']['width']}x"
-                        f"{scan['technical']['height']}"
-                    ),
+                    "technical": scan["technical"],
                     "risk_level": risk["risk_level"],
                     "risk_score": risk["risk_score"],
                     "findings": _sanitize_findings(
@@ -102,7 +99,7 @@ def build_batch_report(
 
     return {
         "generated_at_utc": datetime.now(UTC).isoformat(),
-        "scan_root": str(directory),
+        "scan_root_name": directory.name,
         "recursive": recursive,
         "metadata_values_included": include_values,
         "summary": {

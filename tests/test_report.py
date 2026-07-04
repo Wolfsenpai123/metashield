@@ -46,3 +46,25 @@ def test_batch_report_can_include_metadata_values(tmp_path: Path) -> None:
 
     assert finding["field"] == "Artist"
     assert finding["value"] == "Private Author"
+
+
+def test_batch_report_handles_pdf_files(tmp_path: Path) -> None:
+    import pikepdf
+
+    pdf_path = tmp_path / "private.pdf"
+
+    pdf = pikepdf.Pdf.new()
+    pdf.add_blank_page(page_size=(200, 200))
+    pdf.docinfo["/Author"] = "Private Author"
+    pdf.save(pdf_path, fix_metadata_version=False)
+
+    report = build_batch_report(tmp_path)
+
+    pdf_entry = next(
+        item for item in report["files"]
+        if item["file"] == "private.pdf"
+    )
+
+    assert pdf_entry["format"] == "PDF"
+    assert pdf_entry["technical"]["page_count"] == 1
+    assert pdf_entry["risk_level"] == "MEDIUM"
