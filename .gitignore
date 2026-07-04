@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+
+# Virtual environment
+venv/
+.venv/
+
+# Environment / secrets
+.env
+*.key
+*.pem
+
+# Reports and temporary outputs
+reports/*
+!reports/.gitkeep
+output/
+tmp/
+
+# Sample files may contain sensitive metadata
+samples/
+*.jpg
+*.jpeg
+*.png
+*.pdf
+*.docx
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
