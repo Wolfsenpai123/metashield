@@ -172,5 +172,227 @@ def verify(
         raise typer.Exit(code=1)
 
 
+@app.command()
+def batch(
+    directory: Path = typer.Argument(
+        ...,
+        exists=True,
+        file_okay=False,
+        dir_okay=True,
+        readable=True,
+    ),
+    output: Path = typer.Option(
+        Path("reports/metashield_report.json"),
+        "--output",
+        "-o",
+        help="Path for the JSON report.",
+    ),
+    recursive: bool = typer.Option(
+        True,
+        "--recursive/--no-recursive",
+        help="Include supported images inside subfolders.",
+    ),
+    include_values: bool = typer.Option(
+        False,
+        "--include-values",
+        help="Include detected metadata values in the JSON report.",
+    ),
+) -> None:
+    """Scan a folder and generate a privacy-risk JSON report."""
+    from metashield.report import build_batch_report, write_json_report
+
+    try:
+        report = build_batch_report(
+            directory,
+            recursive=recursive,
+            include_values=include_values,
+        )
+        report_path = write_json_report(report, output)
+
+        summary = report["summary"]
+        counts = summary["risk_counts"]
+
+        console.print(f"[green]Report created:[/green] {report_path}")
+        console.print(
+            f"Scanned: [bold]{summary['files_scanned']}[/] | "
+            f"Errors: [bold]{summary['errors']}[/]"
+        )
+
+        table = Table(title="Batch Scan Summary")
+        table.add_column("Risk level")
+        table.add_column("Files", justify="right")
+
+        for level, colour in (
+            ("HIGH", "red"),
+            ("MEDIUM", "yellow"),
+            ("LOW", "cyan"),
+            ("NONE", "green"),
+        ):
+            table.add_row(
+                f"[{colour}]{level}[/]",
+                str(counts[level]),
+            )
+
+        console.print(table)
+
+        if not include_values:
+            console.print(
+                "[dim]Metadata values were redacted from the JSON report. "
+                "Use --include-values only for private local reports.[/dim]"
+            )
+
+    except (NotADirectoryError, OSError, ValueError) as error:
+        console.print(f"[red]Error:[/red] {error}")
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def batch(
+    directory: Path = typer.Argument(
+        ...,
+        exists=True,
+        file_okay=False,
+        dir_okay=True,
+        readable=True,
+    ),
+    output: Path = typer.Option(
+        Path("reports/metashield_report.json"),
+        "--output",
+        "-o",
+        help="Path for the JSON report.",
+    ),
+    recursive: bool = typer.Option(
+        True,
+        "--recursive/--no-recursive",
+        help="Include supported images inside subfolders.",
+    ),
+    include_values: bool = typer.Option(
+        False,
+        "--include-values",
+        help="Include detected metadata values in the JSON report.",
+    ),
+) -> None:
+    """Scan a folder and generate a privacy-risk JSON report."""
+    from metashield.report import build_batch_report, write_json_report
+
+    try:
+        report = build_batch_report(
+            directory,
+            recursive=recursive,
+            include_values=include_values,
+        )
+        report_path = write_json_report(report, output)
+
+        summary = report["summary"]
+        counts = summary["risk_counts"]
+
+        console.print(f"[green]Report created:[/green] {report_path}")
+        console.print(
+            f"Scanned: [bold]{summary['files_scanned']}[/] | "
+            f"Errors: [bold]{summary['errors']}[/]"
+        )
+
+        table = Table(title="Batch Scan Summary")
+        table.add_column("Risk level")
+        table.add_column("Files", justify="right")
+
+        for level, colour in (
+            ("HIGH", "red"),
+            ("MEDIUM", "yellow"),
+            ("LOW", "cyan"),
+            ("NONE", "green"),
+        ):
+            table.add_row(
+                f"[{colour}]{level}[/]",
+                str(counts[level]),
+            )
+
+        console.print(table)
+
+        if not include_values:
+            console.print(
+                "[dim]Metadata values were redacted from the JSON report. "
+                "Use --include-values only for private local reports.[/dim]"
+            )
+
+    except (NotADirectoryError, OSError, ValueError) as error:
+        console.print(f"[red]Error:[/red] {error}")
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def batch(
+    directory: Path = typer.Argument(
+        ...,
+        exists=True,
+        file_okay=False,
+        dir_okay=True,
+        readable=True,
+    ),
+    output: Path = typer.Option(
+        Path("reports/metashield_report.json"),
+        "--output",
+        "-o",
+        help="Path for the JSON report.",
+    ),
+    recursive: bool = typer.Option(
+        True,
+        "--recursive/--no-recursive",
+        help="Include supported images inside subfolders.",
+    ),
+    include_values: bool = typer.Option(
+        False,
+        "--include-values",
+        help="Include detected metadata values in the JSON report.",
+    ),
+) -> None:
+    """Scan a folder and generate a privacy-risk JSON report."""
+    from metashield.report import build_batch_report, write_json_report
+
+    try:
+        report = build_batch_report(
+            directory,
+            recursive=recursive,
+            include_values=include_values,
+        )
+        report_path = write_json_report(report, output)
+
+        summary = report["summary"]
+        counts = summary["risk_counts"]
+
+        console.print(f"[green]Report created:[/green] {report_path}")
+        console.print(
+            f"Scanned: [bold]{summary['files_scanned']}[/] | "
+            f"Errors: [bold]{summary['errors']}[/]"
+        )
+
+        table = Table(title="Batch Scan Summary")
+        table.add_column("Risk level")
+        table.add_column("Files", justify="right")
+
+        for level, colour in (
+            ("HIGH", "red"),
+            ("MEDIUM", "yellow"),
+            ("LOW", "cyan"),
+            ("NONE", "green"),
+        ):
+            table.add_row(
+                f"[{colour}]{level}[/]",
+                str(counts[level]),
+            )
+
+        console.print(table)
+
+        if not include_values:
+            console.print(
+                "[dim]Metadata values were redacted from the JSON report. "
+                "Use --include-values only for private local reports.[/dim]"
+            )
+
+    except (NotADirectoryError, OSError, ValueError) as error:
+        console.print(f"[red]Error:[/red] {error}")
+        raise typer.Exit(code=1)
+
+
 if __name__ == "__main__":
     app()
