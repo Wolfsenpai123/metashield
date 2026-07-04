@@ -28,7 +28,7 @@ It detects supported privacy-sensitive metadata, assigns a risk level, creates s
 ## Installation
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/metashield.git
+git clone https://github.com/Wolfsenpai123/metashield.git
 cd metashield
 
 python3 -m venv .venv
