@@ -8,6 +8,8 @@ import zipfile
 import pikepdf
 from PIL import ExifTags, Image
 
+from metashield.format_validation import validate_extension_matches_content
+
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 PDF_EXTENSIONS = {".pdf"}
 DOCX_EXTENSIONS = {".docx"}
@@ -276,15 +278,15 @@ def scan_docx(path: Path) -> dict[str, Any]:
 
 
 def scan_file(path: Path) -> dict[str, Any]:
-    extension = path.expanduser().suffix.lower()
+    detected_format = validate_extension_matches_content(path)
 
-    if extension in IMAGE_EXTENSIONS:
+    if detected_format in {"JPEG", "PNG"}:
         return scan_image(path)
 
-    if extension in PDF_EXTENSIONS:
+    if detected_format == "PDF":
         return scan_pdf(path)
 
-    if extension in DOCX_EXTENSIONS:
+    if detected_format == "DOCX":
         return scan_docx(path)
 
     raise ValueError(
