@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from metashield.risk_engine import assess_risk
-from metashield.scanner import SUPPORTED_EXTENSIONS, scan_image
+from metashield.scanner import SUPPORTED_EXTENSIONS, scan_file
 
 
 def _iter_supported_files(directory: Path, recursive: bool) -> list[Path]:
@@ -69,7 +69,7 @@ def build_batch_report(
         relative_path = str(file_path.relative_to(directory))
 
         try:
-            scan = scan_image(file_path)
+            scan = scan_file(file_path)
             risk = assess_risk(scan)
             risk_counts[risk["risk_level"]] += 1
 

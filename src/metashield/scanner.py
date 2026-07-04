@@ -3,25 +3,24 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import pikepdf
 from PIL import ExifTags, Image
 
-SUPPORTED_EXTENSIONS = {".jpg", ".jpeg", ".png"}
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
+PDF_EXTENSIONS = {".pdf"}
+SUPPORTED_EXTENSIONS = IMAGE_EXTENSIONS | PDF_EXTENSIONS
 
 INTERESTING_EXIF_TAGS = {
-    "Artist",
-    "Copyright",
-    "DateTime",
-    "DateTimeOriginal",
-    "DateTimeDigitized",
-    "ImageDescription",
-    "Make",
-    "Model",
-    "Software",
-    "XPAuthor",
-    "XPComment",
-    "XPKeywords",
-    "XPSubject",
-    "UserComment",
+    "Artist", "Copyright", "DateTime", "DateTimeOriginal",
+    "DateTimeDigitized", "ImageDescription", "Make", "Model",
+    "Software", "XPAuthor", "XPComment", "XPKeywords",
+    "XPSubject", "UserComment",
+}
+
+INTERESTING_PDF_XMP_FIELDS = {
+    "dc:title", "dc:creator", "dc:description", "dc:subject",
+    "pdf:Keywords", "pdf:Producer", "xmp:CreatorTool",
+    "xmp:CreateDate", "xmp:ModifyDate", "xmp:MetadataDate",
 }
 
 
@@ -39,13 +38,10 @@ def _read_gps(exif: Image.Exif) -> dict[str, str]:
     except (AttributeError, KeyError, TypeError, ValueError):
         return {}
 
-    if not gps_ifd:
-        return {}
-
     return {
         ExifTags.GPSTAGS.get(tag_id, str(tag_id)): _safe_value(value)
         for tag_id, value in gps_ifd.items()
-    }
+    } if gps_ifd else {}
 
 
 def scan_image(path: Path) -> dict[str, Any]:
@@ -54,30 +50,24 @@ def scan_image(path: Path) -> dict[str, Any]:
     if not path.is_file():
         raise FileNotFoundError(f"File not found: {path}")
 
-    if path.suffix.lower() not in SUPPORTED_EXTENSIONS:
-        raise ValueError("MetaShield v0.1 supports JPEG and PNG only.")
-
     with Image.open(path) as image:
         exif = image.getexif()
+        exif_fields = {
+            ExifTags.TAGS.get(tag_id, str(tag_id)): _safe_value(value)
+            for tag_id, value in exif.items()
+            if ExifTags.TAGS.get(tag_id, str(tag_id)) in INTERESTING_EXIF_TAGS
+        }
 
-        exif_fields: dict[str, str] = {}
-        for tag_id, value in exif.items():
-            tag_name = ExifTags.TAGS.get(tag_id, str(tag_id))
-            if tag_name in INTERESTING_EXIF_TAGS:
-                exif_fields[tag_name] = _safe_value(value)
-
-        png_text: dict[str, str] = {}
+        png_text = {}
         if image.format == "PNG":
-            for key, value in image.info.items():
+            png_text = {
+                key: _safe_value(value)
+                for key, value in image.info.items()
                 if key.lower() in {
-                    "author",
-                    "comment",
-                    "description",
-                    "software",
-                    "source",
-                    "title",
-                }:
-                    png_text[key] = _safe_value(value)
+                    "author", "comment", "description",
+                    "software", "source", "title",
+                }
+            }
 
         return {
             "file": str(path),
@@ -92,5 +82,64 @@ def scan_image(path: Path) -> dict[str, Any]:
                 "exif": exif_fields,
                 "gps": _read_gps(exif),
                 "png_text": png_text,
+                "pdf_docinfo": {},
+                "pdf_xmp": {},
             },
         }
+
+
+def scan_pdf(path: Path) -> dict[str, Any]:
+    path = path.expanduser().resolve()
+
+    if not path.is_file():
+        raise FileNotFoundError(f"File not found: {path}")
+
+    try:
+        with pikepdf.Pdf.open(path) as pdf:
+            docinfo = {
+                str(key).lstrip("/"): _safe_value(value)
+                for key, value in pdf.docinfo.items()
+            }
+
+            xmp_fields = {}
+            with pdf.open_metadata(
+                set_pikepdf_as_editor=False,
+                update_docinfo=False,
+            ) as metadata:
+                for key in INTERESTING_PDF_XMP_FIELDS:
+                    if key in metadata:
+                        xmp_fields[key] = _safe_value(metadata[key])
+
+            return {
+                "file": str(path),
+                "format": "PDF",
+                "technical": {
+                    "size_bytes": path.stat().st_size,
+                    "page_count": len(pdf.pages),
+                    "pdf_version": pdf.pdf_version,
+                    "encrypted": pdf.is_encrypted,
+                },
+                "metadata": {
+                    "exif": {},
+                    "gps": {},
+                    "png_text": {},
+                    "pdf_docinfo": docinfo,
+                    "pdf_xmp": xmp_fields,
+                },
+            }
+    except pikepdf.PasswordError as error:
+        raise ValueError("Password-protected PDFs are not supported yet.") from error
+    except pikepdf.PdfError as error:
+        raise ValueError(f"Could not read PDF: {error}") from error
+
+
+def scan_file(path: Path) -> dict[str, Any]:
+    extension = path.expanduser().suffix.lower()
+
+    if extension in IMAGE_EXTENSIONS:
+        return scan_image(path)
+
+    if extension in PDF_EXTENSIONS:
+        return scan_pdf(path)
+
+    raise ValueError("MetaShield currently supports JPEG, PNG, and PDF files.")
